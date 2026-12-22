@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="348" viewBox="0 0 940 348" font-family="Segoe UI,Arial,sans-serif">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#7c5cff"/><stop offset="1" stop-color="#00d4ff"/>
+    </linearGradient>
+  </defs>
+  <rect width="940" height="348" fill="#0a0d1a" rx="14"/>
+  <text x="24" y="36" fill="#eef1ff" font-size="19" font-weight="700">RAG+Eval — System Architecture</text>
+  <text x="24" y="58" fill="#9aa3c7" font-size="12.5">Question → cache → hybrid retrieval (BM25 + dense, RRF) → cited generation → eval → GRPO reward loop</text>
+
+  <!-- boxes row 1 -->
+  <g font-size="13" font-weight="600">
+    <rect x="24" y="86" width="150" height="62" rx="12" fill="#141a33" stroke="#2a335e"/>
+    <text x="99" y="112" fill="#eef1ff" text-anchor="middle">💬 User Question</text>
+    <text x="99" y="132" fill="#9aa3c7" font-size="11" text-anchor="middle" font-weight="400">dashboard UI</text>
+
+    <rect x="204" y="86" width="150" height="62" rx="12" fill="#141a33" stroke="#2a335e"/>
+    <text x="279" y="112" fill="#eef1ff" text-anchor="middle">⚡ Answer Cache</text>
+    <text x="279" y="132" fill="#9aa3c7" font-size="11" text-anchor="middle" font-weight="400">SQLite · exact + semantic</text>
+
+    <rect x="384" y="86" width="190" height="62" rx="12" fill="url(#g)"/>
+    <text x="479" y="112" fill="#ffffff" text-anchor="middle">🔎 Hybrid Retriever</text>
+    <text x="479" y="132" fill="#eaf6ff" font-size="11" text-anchor="middle" font-weight="400">BM25 + dense · RRF fusion</text>
+
+    <rect x="604" y="86" width="170" height="62" rx="12" fill="#141a33" stroke="#2a335e"/>
+    <text x="689" y="112" fill="#eef1ff" text-anchor="middle">✍️ Generator</text>
+    <text x="689" y="132" fill="#9aa3c7" font-size="11" text-anchor="middle" font-weight="400">cited answer · per-sentence</text>
+
+    <rect x="804" y="86" width="112" height="62" rx="12" fill="#141a33" stroke="#2a335e"/>
+    <text x="860" y="112" fill="#eef1ff" text-anchor="middle">✅ Answer</text>
+    <text x="860" y="132" fill="#9aa3c7" font-size="11" text-anchor="middle" font-weight="400">+ citations</text>
+  </g>
+  <!-- arrows row 1 -->
+  <g stroke="#7c5cff" stroke-width="2.5" fill="none">
+    <path d="M174 117 H204"/><path d="M354 117 H384"/><path d="M574 117 H604"/><path d="M774 117 H804"/>
+  </g>
+  <g fill="#7c5cff">
+    <path d="M198 112 L206 117 L198 122 Z"/><path d="M378 112 L386 117 L378 122 Z"/>
+    <path d="M598 112 L606 117 L598 122 Z"/><path d="M798 112 L806 117 L798 122 Z"/>
+  </g>
+  <text x="279" y="172" fill="#ffb84d" font-size="11.5" text-anchor="middle" font-weight="600">cache hit → instant answer (skips retrieval)</text>
+
+  <!-- boxes row 2 -->
+  <g font-size="13" font-weight="600">
+    <rect x="384" y="196" width="190" height="62" rx="12" fill="#141a33" stroke="#2a335e"/>
+    <text x="479" y="222" fill="#eef1ff" text-anchor="middle">📦 Chunk Index</text>
+    <text x="479" y="242" fill="#9aa3c7" font-size="11" text-anchor="middle" font-weight="400">heading-aware · stable IDs</text>
+
+    <rect x="604" y="196" width="170" height="62" rx="12" fill="#141a33" stroke="#00d4ff"/>
+    <text x="689" y="222" fill="#eef1ff" text-anchor="middle">📊 Eval Harness</text>
+    <text x="689" y="242" fill="#9aa3c7" font-size="11" text-anchor="middle" font-weight="400">faithfulness · recall · F1…</text>
+
+    <rect x="804" y="196" width="112" height="62" rx="12" fill="url(#g)"/>
+    <text x="860" y="222" fill="#ffffff" text-anchor="middle">🚀 GRPO Loop</text>
+    <text x="860" y="242" fill="#eaf6ff" font-size="11" text-anchor="middle" font-weight="400">reward → policy update</text>
+  </g>
+  <g stroke="#00d4ff" stroke-width="2.5" fill="none">
+    <path d="M479 196 V160"/><path d="M574 227 H604"/><path d="M774 227 H804"/>
+    <path d="M860 258 V300 H479 V262" stroke-dasharray="6 5"/>
+  </g>
+  <g fill="#00d4ff">
+    <path d="M474 194 L479 202 L484 194 Z"/><path d="M598 222 L606 227 L598 232 Z"/><path d="M798 222 L806 227 L798 232 Z"/>
+  </g>
+  <text x="670" y="320" fill="#9aa3c7" font-size="11.5" text-anchor="middle">learned config feeds back into the retriever (dashed loop) — DeepSeek GRPO style</text>
+</svg>
