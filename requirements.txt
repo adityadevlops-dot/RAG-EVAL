@@ -1,0 +1,7 @@
+numpy>=1.26
+scikit-learn>=1.4
+fastapi>=0.110
+uvicorn>=0.29
+reportlab>=4.0
+# optional: real dense embeddings
+# sentence-transformers>=3.0
