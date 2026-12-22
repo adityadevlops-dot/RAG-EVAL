@@ -59,7 +59,7 @@ data/corpus/    knowledge base documents
 data/eval_set.jsonl
 scripts/        run_eval.py · train_rl.py
 tests/          pytest suite
-docs/           PROJECT_DOCUMENTATION.pdf (full write-up)
+docs/           PROJECT_DOCUMENTATION.pdf (full write-up) · USER_GUIDE_AND_ROADMAP.pdf (how to use, how it works, production roadmap)
 ```
 
 ## The GRPO idea (DeepSeek-style)
