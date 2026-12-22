@@ -7,9 +7,15 @@ GitHub CLI (`gh`) may not be installed yet, so here are both ways.
 
 ```powershell
 cd "$env:USERPROFILE\Desktop\rag+eval"
-gh auth login            # choose GitHub.com → HTTPS → login with browser
-gh repo create rag-eval --public --source=. --remote=origin --push
+# Portable gh is already on this machine at:
+$gh = "$env:LOCALAPPDATA\Temp\opencode\gh\bin\gh.exe"
+& $gh auth login         # choose GitHub.com → HTTPS → login with browser
+& $gh repo create rag-eval --public --source=. --remote=origin --push
 ```
+
+Note: the winget installer for GitHub CLI failed (needs admin), so a portable
+copy was placed at `%LOCALAPPDATA%\Temp\opencode\gh\bin\gh.exe`. If that temp
+folder ever gets cleaned, just use Option B below — it works fine.
 
 ## Option B — Manual (works today, no install)
 
