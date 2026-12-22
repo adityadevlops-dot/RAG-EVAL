@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RAG+Eval — Intelligent Retrieval &amp; Evaluation Lab</title>
+<style>
+  :root{
+    --bg:#05070f; --panel:rgba(255,255,255,.045); --panel2:rgba(255,255,255,.07);
+    --line:rgba(255,255,255,.09); --txt:#eef1ff; --mut:#9aa3c7; --dim:#6b7494;
+    --acc:#7c5cff; --acc2:#00d4ff; --good:#22e59a; --warn:#ffb84d; --bad:#ff5c7a;
+    --radius:20px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:"Inter","Segoe UI",system-ui,sans-serif;color:var(--txt);
+    background:
+      radial-gradient(900px 500px at 12% -10%, rgba(124,92,255,.28), transparent 60%),
+      radial-gradient(800px 480px at 95% 10%, rgba(0,212,255,.16), transparent 60%),
+      radial-gradient(700px 500px at 50% 115%, rgba(34,229,154,.10), transparent 60%),
+      var(--bg);
+    min-height:100vh;
+  }
+  a{color:var(--acc2)}
+  /* ---------- top bar ---------- */
+  header{
+    position:sticky;top:0;z-index:20;backdrop-filter:blur(16px);
+    background:rgba(5,7,15,.72);border-bottom:1px solid var(--line);
+    display:flex;align-items:center;gap:16px;padding:14px 28px;
+  }
+  .logo{width:40px;height:40px;border-radius:13px;display:grid;place-items:center;font-size:20px;
+    background:linear-gradient(135deg,var(--acc),var(--acc2));box-shadow:0 6px 24px rgba(124,92,255,.5)}
+  .brand h1{font-size:19px;font-weight:800;letter-spacing:.3px}
+  .brand h1 span{background:linear-gradient(90deg,var(--acc),var(--acc2));
+    -webkit-background-clip:text;background-clip:text;color:transparent}
+  .brand p{font-size:11.5px;color:var(--mut)}
+  .spacer{flex:1}
+  .pill{display:inline-flex;align-items:center;gap:7px;font-size:12px;color:var(--mut);
+    border:1px solid var(--line);background:var(--panel);border-radius:99px;padding:6px 13px}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--good);box-shadow:0 0 10px var(--good)}
+  .dot.busy{background:var(--warn);box-shadow:0 0 10px var(--warn)}
+  nav{display:flex;gap:6px;background:var(--panel);border:1px solid var(--line);
+    border-radius:14px;padding:5px}
+  nav button{border:0;background:transparent;color:var(--mut);padding:9px 18px;border-radius:10px;
+    font-size:13.5px;font-weight:600;cursor:pointer;transition:.2s}
+  nav button.active{background:linear-gradient(135deg,var(--acc),#5a3df0);color:#fff;
+    box-shadow:0 4px 16px rgba(124,92,255,.45)}
+  /* ---------- layout ---------- */
+  main{max-width:1180px;margin:0 auto;padding:28px 24px 60px}
+  .view{display:none;animation:fade .35s ease}
+  .view.on{display:block}
+  @keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  .grid{display:grid;gap:18px}
+  .g2{grid-template-columns:1.55fr 1fr}
+  .g3{grid-template-columns:repeat(3,1fr)}
+  @media(max-width:900px){.g2,.g3{grid-template-columns:1fr}}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+    padding:22px;backdrop-filter:blur(10px)}
+  .card h2{font-size:16px;font-weight:700;margin-bottom:4px}
+  .card .sub{font-size:12.5px;color:var(--mut);margin-bottom:14px}
+  .kpi-num{font-size:34px;font-weight:800;line-height:1}
+  .kpi-lab{font-size:12px;color:var(--mut);margin-top:6px;text-transform:uppercase;letter-spacing:.8px}
+  /* ---------- chat ---------- */
+  .chatlog{display:flex;flex-direction:column;gap:14px;min-height:340px;max-height:520px;
+    overflow-y:auto;padding-right:4px}
+  .msg{max-width:88%;padding:14px 17px;border-radius:18px;font-size:14.5px;line-height:1.6}
+  .msg.q{align-self:flex-end;background:linear-gradient(135deg,var(--acc),#5a3df0);
+    border-bottom-right-radius:6px;color:#fff}
+  .msg.a{align-self:flex-start;background:var(--panel2);border:1px solid var(--line);
+    border-bottom-left-radius:6px}
+  .cite{display:inline-block;font-size:11px;font-weight:700;color:var(--acc2);
+    background:rgba(0,212,255,.12);border:1px solid rgba(0,212,255,.3);
+    padding:1px 8px;border-radius:99px;margin:0 1px;vertical-align:2px;cursor:pointer}
+  .meta{font-size:11px;color:var(--dim);margin-top:7px;display:flex;gap:10px;flex-wrap:wrap}
+  .meta .tag{background:rgba(34,229,138,.13);color:var(--good);border-radius:99px;padding:1px 9px;font-weight:700}
+  .meta .tag.cache{background:rgba(255,184,77,.15);color:var(--warn)}
+  .askrow{display:flex;gap:10px;margin-top:16px}
+  input[type=text],select{
+    flex:1;background:rgba(0,0,0,.35);border:1px solid var(--line);border-radius:14px;
+    color:var(--txt);padding:14px 17px;font-size:14.5px;outline:none;transition:.2s}
+  input:focus{border-color:var(--acc);box-shadow:0 0 0 3px rgba(124,92,255,.25)}
+  .btn{border:0;cursor:pointer;font-weight:700;font-size:14px;border-radius:14px;padding:13px 24px;
+    background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff;
+    box-shadow:0 6px 22px rgba(124,92,255,.4);transition:.2s}
+  .btn:hover{transform:translateY(-1px);box-shadow:0 10px 28px rgba(124,92,255,.55)}
+  .btn:disabled{opacity:.55;cursor:wait;transform:none}
+  .btn.ghost{background:var(--panel2);border:1px solid var(--line);color:var(--txt);box-shadow:none}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+  .chip{font-size:12.5px;color:var(--mut);background:var(--panel);border:1px solid var(--line);
+    border-radius:99px;padding:7px 14px;cursor:pointer;transition:.15s}
+  .chip:hover{color:#fff;border-color:var(--acc)}
+  /* ---------- sources ---------- */
+  .src{border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:10px;background:rgba(0,0,0,.25)}
+  .src b{font-size:13px;color:var(--acc2)}
+  .src p{font-size:12.5px;color:var(--mut);line-height:1.55;margin-top:5px;
+    display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+  .scorebar{height:5px;border-radius:99px;background:rgba(255,255,255,.08);margin-top:9px;overflow:hidden}
+  .scorebar i{display:block;height:100%;background:linear-gradient(90deg,var(--acc),var(--acc2));border-radius:99px}
+  .src .srclab{font-size:10.5px;color:var(--dim)}
+  /* ---------- sliders ---------- */
+  .ctl{margin-bottom:16px}
+  .ctl label{display:flex;justify-content:space-between;font-size:13px;color:var(--mut);margin-bottom:7px}
+  .ctl label b{color:var(--txt)}
+  input[type=range]{width:100%;accent-color:var(--acc);height:6px;cursor:pointer}
+  /* ---------- bars / tables ---------- */
+  .bar-row{display:grid;grid-template-columns:150px 1fr 52px;align-items:center;gap:12px;margin:9px 0;font-size:13px}
+  .bar{height:10px;border-radius:99px;background:rgba(255,255,255,.07);overflow:hidden}
+  .bar i{display:block;height:100%;border-radius:99px;transition:width .8s cubic-bezier(.2,.8,.2,1)}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th{color:var(--dim);text-align:left;font-weight:600;padding:8px 10px;border-bottom:1px solid var(--line);font-size:11.5px;text-transform:uppercase;letter-spacing:.6px}
+  td{padding:10px;border-bottom:1px solid rgba(255,255,255,.05);vertical-align:top}
+  .num{font-variant-numeric:tabular-nums;font-weight:700}
+  .good{color:var(--good)} .mid{color:var(--warn)} .bad{color:var(--bad)}
+  .scroll{max-height:420px;overflow-y:auto}
+  .empty{color:var(--dim);font-size:13.5px;text-align:center;padding:38px 10px}
+  .spin{display:inline-block;width:15px;height:15px;border:2px solid rgba(255,255,255,.3);
+    border-top-color:#fff;border-radius:50%;animation:sp .7s linear infinite;vertical-align:-2px;margin-right:8px}
+  @keyframes sp{to{transform:rotate(360deg)}}
+  .logline{font-family:ui-monospace,Consolas,monospace;font-size:12px;color:var(--mut);
+    padding:5px 0;border-bottom:1px dashed rgba(255,255,255,.05)}
+  .logline b{color:var(--acc2)}
+  footer{max-width:1180px;margin:0 auto;padding:0 24px 34px;color:var(--dim);font-size:12px;
+    display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+  ::-webkit-scrollbar{width:8px}::-webkit-scrollbar-thumb{background:rgba(255,255,255,.15);border-radius:99px}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">🧠</div>
+  <div class="brand">
+    <h1>RAG<span>+EVAL</span></h1>
+    <p>Retrieval · Citations · Evaluation · RL Optimization</p>
+  </div>
+  <div class="spacer"></div>
+  <span class="pill"><span class="dot" id="statusDot"></span><span id="statusTxt">connecting…</span></span>
+  <nav>
+    <button data-v="chat" class="active">💬 Chat</button>
+    <button data-v="eval">📊 Evaluate</button>
+    <button data-v="train">🚀 RL Train</button>
+  </nav>
+</header>
+
+<main>
+  <!-- ============ CHAT ============ -->
+  <section class="view on" id="view-chat">
+    <div class="grid g2">
+      <div class="card">
+        <h2>Ask your knowledge base</h2>
+        <p class="sub">Hybrid BM25 + semantic retrieval · every claim cited · answers cached</p>
+        <div class="chatlog" id="chatlog">
+          <div class="msg a">👋 Ask me anything about how this system works — try one of the suggestions below. Every sentence comes with a citation you can trace back to the source chunk.</div>
+        </div>
+        <div class="askrow">
+          <input type="text" id="q" placeholder="Ask a question about the corpus…">
+          <button class="btn" id="askBtn">Ask →</button>
+        </div>
+        <div class="chips" id="chips"></div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:18px">
+        <div class="card">
+          <h2>🔎 Retrieved sources</h2>
+          <p class="sub">Chunks the answer was grounded in, with fusion scores</p>
+          <div id="sources"><div class="empty">No question asked yet.<br>Sources will appear here.</div></div>
+        </div>
+        <div class="card">
+          <h2>⚙️ Retriever controls</h2>
+          <p class="sub">Tune live — or let the RL trainer find these for you</p>
+          <div class="ctl"><label>Results (top-k) <b id="vTopK">5</b></label>
+            <input type="range" id="rTopK" min="1" max="10" value="5"></div>
+          <div class="ctl"><label>BM25 weight (vs semantic) <b id="vBm">0.50</b></label>
+            <input type="range" id="rBm" min="0" max="1" step="0.05" value="0.5"></div>
+          <div class="ctl"><label>RRF constant k <b id="vRrf">60</b></label>
+            <input type="range" id="rRrf" min="10" max="120" value="60"></div>
+          <button class="btn ghost" id="applyCfg" style="width:100%">Apply config &amp; clear cache</button>
+        </div>
+      </div>
+    </div>
+    <div class="grid g3" style="margin-top:18px" id="kpis">
+      <div class="card"><div class="kpi-num" id="kDocs">–</div><div class="kpi-lab">Documents indexed</div></div>
+      <div class="card"><div class="kpi-num" id="kChunks">–</div><div class="kpi-lab">Chunks</div></div>
+      <div class="card"><div class="kpi-num" id="kCache">–</div><div class="kpi-lab">Cached answers</div></div>
+    </div>
+  </section>
+
+  <!-- ============ EVAL ============ -->
+  <section class="view" id="view-eval">
+    <div class="card">
+      <h2>📊 Evaluation harness</h2>
+      <p class="sub">RAGAS-style metrics over the labelled eval set — faithfulness, relevancy, recall, precision, citation coverage &amp; correctness. Cache is bypassed so scores reflect pure retrieval + generation.</p>
+      <button class="btn" id="evalBtn">▶ Run evaluation</button>
+      <span id="evalBusy" style="margin-left:14px;color:var(--mut);font-size:13px"></span>
+      <div id="evalOut" style="margin-top:20px"><div class="empty">Press “Run evaluation” to score the pipeline.</div></div>
+    </div>
+    <div class="card" style="margin-top:18px">
+      <h2>Per-question results</h2>
+      <div class="scroll" id="evalTableWrap"><div class="empty">Results will appear here.</div></div>
+    </div>
+  </section>
+
+  <!-- ============ TRAIN ============ -->
+  <section class="view" id="view-train">
+    <div class="grid g2">
+      <div class="card">
+        <h2>🚀 GRPO-style RL optimizer</h2>
+        <p class="sub">Inspired by DeepSeek: sample a <b>group</b> of retriever configs, score each with the eval reward, use the group mean as baseline, and move the policy toward better-than-average configs. Watch the reward climb.</p>
+        <div class="ctl"><label>Iterations <b id="vIter">6</b></label>
+          <input type="range" id="rIter" min="2" max="14" value="6"></div>
+        <div class="ctl"><label>Group size (configs / round) <b id="vGroup">4</b></label>
+          <input type="range" id="rGroup" min="2" max="8" value="4"></div>
+        <button class="btn" id="trainBtn">▶ Start RL training</button>
+        <span id="trainBusy" style="margin-left:14px;color:var(--mut);font-size:13px"></span>
+        <div id="trainLog" style="margin-top:18px"><div class="empty">Training log will stream here.</div></div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:18px">
+        <div class="card">
+          <h2>📈 Reward curve</h2>
+          <p class="sub">Best reward found per iteration</p>
+          <canvas id="curve" width="520" height="220" style="width:100%"></canvas>
+          <div id="curveEmpty" class="empty">Run training to see the learning curve.</div>
+        </div>
+        <div class="card">
+          <h2>🏆 Learned config</h2>
+          <p class="sub">Auto-applied to the live retriever when training finishes</p>
+          <div id="learnedCfg"><div class="empty">Nothing learned yet.</div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <span>RAG+Eval · TF-IDF/BM25 hybrid retrieval · SQLite answer cache · RAGAS-style metrics · GRPO-style policy search</span>
+  <span id="footStats">—</span>
+</footer>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pct = v => v==null ? '—' : Math.round(v*100)+'%';
+const cls = v => v==null ? '' : (v>=.7?'good':v>=.45?'mid':'bad');
+
+/* ---------- health ---------- */
+async function health(){
+  try{
+    const r = await (await fetch('/api/health')).json();
+    $('statusDot').classList.remove('busy');
+    $('statusTxt').textContent = `online · ${r.embedder} · ${r.chunks} chunks`;
+    $('kDocs').textContent = r.documents; $('kChunks').textContent = r.chunks;
+    $('kCache').textContent = r.cache.entries;
+    $('footStats').textContent = `${r.documents} docs · ${r.chunks} chunks · ${r.cache.entries} cached`;
+    if(r.config){ syncSliders(r.config); }
+  }catch(e){ $('statusTxt').textContent='server offline — start with: python -m rag_eval.app'; }
+}
+function syncSliders(c){
+  $('rTopK').value=c.top_k; $('vTopK').textContent=c.top_k;
+  $('rBm').value=c.bm25_weight; $('vBm').textContent=(+c.bm25_weight).toFixed(2);
+  $('rRrf').value=c.rrf_k; $('vRrf').textContent=c.rrf_k;
+}
+function curCfg(){ return {top_k:+$('rTopK').value, bm25_weight:+$('rBm').value, rrf_k:+$('rRrf').value}; }
+[['rTopK','vTopK'],['rBm','vBm'],['rRrf','vRrf']].forEach(([r,v])=>{
+  $(r).addEventListener('input',()=>{ $(v).textContent = r==='rBm' ? (+$(r).value).toFixed(2) : $(r).value; });
+});
+$('rIter').addEventListener('input',()=>$('vIter').textContent=$('rIter').value);
+$('rGroup').addEventListener('input',()=>$('vGroup').textContent=$('rGroup').value);
+
+/* ---------- nav ---------- */
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('nav button').forEach(x=>x.classList.remove('active'));
+  b.classList.add('active');
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('on'));
+  $('view-'+b.dataset.v).classList.add('on');
+});
+
+/* ---------- chat ---------- */
+const SUGGESTIONS = [
+  "How does hybrid retrieval work in this project?",
+  "What is GRPO and how does the RL loop use it?",
+  "How is faithfulness measured?",
+  "What does the answer cache do?",
+  "How are citations generated?",
+  "What metrics does the eval harness report?"
+];
+$('chips').innerHTML = SUGGESTIONS.map(s=>`<span class="chip">${esc(s)}</span>`).join('');
+document.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{ $('q').value=c.textContent; ask(); });
+
+function linkifyCites(txt){
+  return esc(txt).replace(/\[([^\]]+#[0-9]+(?: § [^\]]*)?)\]/g,
+    (m,c)=>`<span class="cite" title="Source chunk">${esc(c)}</span>`);
+}
+function renderSources(ctx){
+  if(!ctx || !ctx.length){ $('sources').innerHTML='<div class="empty">No sources retrieved.</div>'; return; }
+  const max = Math.max(...ctx.map(c=>c.score), .0001);
+  $('sources').innerHTML = ctx.map(c=>`
+    <div class="src"><b>[${esc(c.citation)}]</b>
+      <div class="srclab">${esc(c.doc_id)}${c.heading?' § '+esc(c.heading):''} · BM25 ${c.bm25} · dense ${c.dense}</div>
+      <p>${esc(c.text)}</p>
+      <div class="scorebar"><i style="width:${Math.round(c.score/max*100)}%"></i></div></div>`).join('');
+}
+async function ask(){
+  const q = $('q').value.trim(); if(!q) return;
+  $('q').value='';
+  const log = $('chatlog');
+  log.insertAdjacentHTML('beforeend', `<div class="msg q">${esc(q)}</div>`);
+  const waitId = 'w'+Date.now();
+  log.insertAdjacentHTML('beforeend', `<div class="msg a" id="${waitId}"><span class="spin"></span>Retrieving &amp; grounding…</div>`);
+  log.scrollTop = log.scrollHeight;
+  $('askBtn').disabled = true;
+  try{
+    const r = await (await fetch('/api/ask',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({question:q, config:curCfg()})})).json();
+    if(r.error){ $(waitId).innerHTML='⚠️ '+esc(r.error); return; }
+    const cacheTag = r.cache_hit!=='none' ? `<span class="tag cache">⚡ ${r.cache_hit} cache</span>` : `<span class="tag">✦ fresh</span>`;
+    $(waitId).innerHTML = `${linkifyCites(r.answer)}
+      <div class="meta">${cacheTag}<span>⏱ ${r.latency_ms} ms</span><span>🧩 ${r.citations.length} citations</span><span>model: ${esc(r.generator)}</span></div>`;
+    renderSources(r.contexts);
+    health();
+  }catch(e){ $(waitId).innerHTML='⚠️ Server unreachable.'; }
+  finally{ $('askBtn').disabled=false; log.scrollTop=log.scrollHeight; $('q').focus(); }
+}
+$('askBtn').onclick = ask;
+$('q').addEventListener('keydown', e=>{ if(e.key==='Enter') ask(); });
+$('applyCfg').onclick = async ()=>{
+  const b=$('applyCfg'); b.textContent='Applying…';
+  await fetch('/api/ask',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({question:'__config_probe__', config:curCfg()})}).catch(()=>{});
+  b.textContent='Applied ✓ (new questions use this config)';
+  setTimeout(()=>b.textContent='Apply config & clear cache',2200);
+  health();
+};
+
+/* ---------- eval ---------- */
+function barRow(label, v, color){
+  const p = v==null?0:Math.round(v*100);
+  return `<div class="bar-row"><span>${label}</span>
+    <div class="bar"><i style="width:${p}%;background:${color}"></i></div>
+    <span class="num ${cls(v)}">${pct(v)}</span></div>`;
+}
+$('evalBtn').onclick = async ()=>{
+  const b=$('evalBtn'); b.disabled=true; $('evalBusy').innerHTML='<span class="spin"></span>Scoring…';
+  try{
+    const r = await (await fetch('/api/eval',{method:'POST'})).json();
+    const s = r.summary;
+    const colors = {faithfulness:'#22e59a',answer_relevancy:'#00d4ff',context_recall:'#7c5cff',
+                    context_precision:'#ffb84d',citation_coverage:'#ff8a5c',answer_correctness:'#4dffb8',overall:'#eef1ff'};
+    $('evalOut').innerHTML =
+      barRow('Faithfulness', s.faithfulness, colors.faithfulness) +
+      barRow('Answer relevancy', s.answer_relevancy, colors.answer_relevancy) +
+      barRow('Context recall', s.context_recall, colors.context_recall) +
+      barRow('Context precision', s.context_precision, colors.context_precision) +
+      barRow('Citation coverage', s.citation_coverage, colors.citation_coverage) +
+      barRow('Answer correctness', s.answer_correctness, colors.answer_correctness) +
+      barRow('Overall', s.overall, colors.overall) +
+      `<p style="color:var(--mut);font-size:12.5px;margin-top:10px">n=${s.n} questions · doc-hit ${pct(s.expected_doc_hit_rate)} · mean latency ${s.mean_latency_ms} ms · ${r.evaluated_at}</p>`;
+    $('evalTableWrap').innerHTML = `<div class="scroll"><table><tr>
+      <th>Question</th><th>Faith</th><th>Correct</th><th>Recall</th><th>Cites</th><th>Overall</th></tr>` +
+      r.results.map(x=>`<tr><td style="max-width:340px">${esc(x.question)}
+        <div style="color:var(--dim);font-size:11.5px;margin-top:3px">${esc(x.answer.slice(0,150))}…</div></td>
+        <td class="num ${cls(x.metrics.faithfulness)}">${pct(x.metrics.faithfulness)}</td>
+        <td class="num ${cls(x.metrics.answer_correctness)}">${pct(x.metrics.answer_correctness)}</td>
+        <td class="num ${cls(x.metrics.context_recall)}">${pct(x.metrics.context_recall)}</td>
+        <td class="num ${cls(x.metrics.citation_coverage)}">${pct(x.metrics.citation_coverage)}</td>
+        <td class="num ${cls(x.metrics.overall)}">${pct(x.metrics.overall)}</td></tr>`).join('') + `</table></div>`;
+  }catch(e){ $('evalOut').innerHTML='<div class="empty">⚠️ Evaluation failed — is the server running?</div>'; }
+  finally{ b.disabled=false; $('evalBusy').textContent=''; }
+};
+
+/* ---------- train ---------- */
+function drawCurve(hist){
+  const cv=$('curve'), ctx=cv.getContext('2d');
+  const W=cv.width,H=cv.height,pad=34;
+  ctx.clearRect(0,0,W,H);
+  const pts = hist.map((h,i)=>[pad + i*(W-2*pad)/Math.max(hist.length-1,1), H-pad - h.best_reward*(H-2*pad)]);
+  ctx.strokeStyle='rgba(255,255,255,.12)'; ctx.lineWidth=1;
+  for(let g=0;g<=4;g++){ const y=pad+g*(H-2*pad)/4; ctx.beginPath(); ctx.moveTo(pad,y); ctx.lineTo(W-pad,y); ctx.stroke();
+    ctx.fillStyle='#6b7494'; ctx.font='11px Inter'; ctx.fillText((1-g/4).toFixed(2), 4, y+4); }
+  const grad=ctx.createLinearGradient(pad,0,W-pad,0); grad.addColorStop(0,'#7c5cff'); grad.addColorStop(1,'#00d4ff');
+  ctx.strokeStyle=grad; ctx.lineWidth=3; ctx.beginPath();
+  pts.forEach((p,i)=> i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1])); ctx.stroke();
+  pts.forEach(p=>{ ctx.fillStyle='#00d4ff'; ctx.beginPath(); ctx.arc(p[0],p[1],4.5,0,7); ctx.fill(); });
+  $('curveEmpty').style.display='none';
+}
+$('trainBtn').onclick = async ()=>{
+  const b=$('trainBtn'); b.disabled=true;
+  $('trainBusy').innerHTML='<span class="spin"></span>Training…';
+  $('trainLog').innerHTML='';
+  try{
+    const r = await (await fetch('/api/train',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({iterations:+$('rIter').value, group_size:+$('rGroup').value})})).json();
+    $('trainLog').innerHTML = r.history.map(h=>
+      `<div class="logline">Iter <b>${h.iteration}</b> · group rewards [${h.group_rewards.join(', ')}] · mean <b>${h.group_mean}</b> → best <b style="color:var(--good)">${h.best_reward}</b> <span style="color:var(--dim)">(${h.elapsed_s}s)</span></div>`).join('');
+    drawCurve(r.history);
+    const c=r.best_config, s=r.final_summary;
+    $('learnedCfg').innerHTML =
+      barRow('top_k', Math.min(c.top_k/10,1), '#7c5cff').replace(/>\d+%</,'>') +
+      `<div class="logline">top_k = <b>${c.top_k}</b> · bm25_weight = <b>${c.bm25_weight.toFixed(2)}</b> · rrf_k = <b>${c.rrf_k}</b></div>` +
+      `<div class="logline">reward = <b style="color:var(--good)">${r.best_reward}</b></div>` +
+      barRow('Faithfulness', s.faithfulness, '#22e59a') +
+      barRow('Overall', s.overall, '#00d4ff');
+    syncSliders(c); health();
+  }catch(e){ $('trainLog').innerHTML='<div class="empty">⚠️ Training failed.</div>'; }
+  finally{ b.disabled=false; $('trainBusy').textContent=''; }
+};
+
+health();
+</script>
+</body>
+</html>
