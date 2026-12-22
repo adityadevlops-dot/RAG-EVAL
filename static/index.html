@@ -391,7 +391,6 @@ $('trainBtn').onclick = async ()=>{
     drawCurve(r.history);
     const c=r.best_config, s=r.final_summary;
     $('learnedCfg').innerHTML =
-      barRow('top_k', Math.min(c.top_k/10,1), '#7c5cff').replace(/>\d+%</,'>') +
       `<div class="logline">top_k = <b>${c.top_k}</b> · bm25_weight = <b>${c.bm25_weight.toFixed(2)}</b> · rrf_k = <b>${c.rrf_k}</b></div>` +
       `<div class="logline">reward = <b style="color:var(--good)">${r.best_reward}</b></div>` +
       barRow('Faithfulness', s.faithfulness, '#22e59a') +
